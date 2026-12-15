@@ -6,6 +6,49 @@ module;
 module tamagotchi.world;
 namespace tama {
     GameWorld::GameWorld() : random_(std::random_device{}()) {
+        chooseDailyTask();
+    }
+
+    void GameWorld::chooseDailyTask() {
+        dailyTask_ = static_cast<DailyTask>(
+            randomInt(static_cast<int>(DailyTask::Feed),
+                      static_cast<int>(DailyTask::Clean)));
+        dailyProgress_ = 0;
+    }
+
+    const char *GameWorld::dailyTaskText() const {
+        switch (dailyTask_) {
+            case DailyTask::Feed: return "Покормить питомца дважды";
+            case DailyTask::Play: return "Поиграть с питомцем трижды";
+            case DailyTask::Walk: return "Погулять с питомцем";
+            case DailyTask::Clean: return "Помыть питомца";
+            case DailyTask::None: return "";
+        }
+
+        return "";
+    }
+
+    DailyTask GameWorld::dailyTask() const { return dailyTask_; }
+
+    int GameWorld::dailyProgress() const { return dailyProgress_; }
+
+    int GameWorld::dailyGoal() const {
+        switch (dailyTask_) {
+            case DailyTask::Feed: return 2;
+            case DailyTask::Play: return 3;
+            case DailyTask::Walk:
+            case DailyTask::Clean: return 1;
+            case DailyTask::None: return 0;
+        }
+
+        return 0;
+    }
+
+    bool GameWorld::recordDailyAction(DailyTask action) {
+        if (action != dailyTask_ || dailyProgress_ >= dailyGoal()) return false;
+
+        ++dailyProgress_;
+        return dailyProgress_ == dailyGoal();
     }
 
     int GameWorld::day() const { return day_; }
@@ -29,6 +72,7 @@ namespace tama {
             if (hour_ >= 24) {
                 hour_ = 0;
                 ++day_;
+                chooseDailyTask();
             }
         }
     }
@@ -59,10 +103,13 @@ namespace tama {
         }
     }
 
-    void GameWorld::restore(int d, int h, int m, int c) {
+    void GameWorld::restore(int d, int h, int m, int c,
+                            DailyTask task, int progress) {
         day_ = std::max(1, d);
         hour_ = std::clamp(h, 0, 23);
         minute_ = std::clamp(m, 0, 59);
         coins_ = std::max(0, c);
+        dailyTask_ = task;
+        dailyProgress_ = std::clamp(progress, 0, dailyGoal());
     }
 }

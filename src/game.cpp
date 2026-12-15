@@ -81,9 +81,34 @@ namespace tama {
         meter("Энергия ", s.energy);
         meter("Чистота ", s.cleanliness);
         meter("Здоровье", s.health);
-        std::cout << "Уровень: " << s.level << " | Опыт: " << s.experience << '/' << s.level * 100 << "\nВозраст: " <<
-                pet_.ageDays() << " дней\n";
+        const int age = pet_.ageDays();
+        const int lastDigit = age % 10;
+        const int lastTwoDigits = age % 100;
+
+        const char *dayWord = "дней";
+
+        if (lastTwoDigits < 11 || lastTwoDigits > 14) {
+            if (lastDigit == 1) {
+                dayWord = "день";
+            } else if (lastDigit >= 2 && lastDigit <= 4) {
+                dayWord = "дня";
+            }
+        }
+
+        std::cout << "Уровень: " << s.level
+                << " | Опыт: " << s.experience
+                << '/' << s.level * 100 << '\n';
+
+        std::cout << "Возраст: " << age << ' ' << dayWord << '\n';
         if (pet_.critical())std::cout << "ВНИМАНИЕ: питомцу нужна помощь!\n";
+        std::cout << "Задание дня: " << world_.dailyTaskText() << " — "
+                << world_.dailyProgress() << '/' << world_.dailyGoal();
+
+        if (world_.dailyProgress() == world_.dailyGoal()) {
+            std::cout << " (награда получена)\n";
+        } else {
+            std::cout << " (награда: " << GameWorld::dailyReward << " монет)\n";
+        }
     }
 
     int Game::readChoice(int lo, int hi) const {
@@ -107,15 +132,33 @@ namespace tama {
         std::getline(std::cin, s);
     }
 
-    void Game::advanceTime(int m) {
-        int old = world_.day();
+    void Game::advanceTime(int m, DailyTask action) {
+        if (world_.recordDailyAction(action)) {
+            world_.addCoins(GameWorld::dailyReward);
+            std::cout << "Задание дня выполнено: +"
+                    << GameWorld::dailyReward << " монет!\n";
+        }
+
+        constexpr int minutesPerTick = 30;
+        const int oldDay = world_.day();
+        const int minutesIntoTick = world_.minute() % minutesPerTick;
+
         world_.advance(m);
-        needs_.tick(pet_);
-        if (old != world_.day()) {
+
+        const int ticks = (minutesIntoTick + m) / minutesPerTick;
+        for (int i = 0; i < ticks; ++i) {
+            needs_.tick(pet_);
+        }
+
+        if (oldDay != world_.day()) {
             pet_.ageOneDay();
             std::cout << "Наступил новый день!\n";
         }
-        if (++eventCounter_ % 4 == 0)std::cout << "Событие: " << world_.randomEvent() << '\n';
+
+        if (++eventCounter_ % 4 == 0) {
+            std::cout << "Событие: " << world_.randomEvent() << '\n';
+        }
+
         achievements_.check(pet_, world_);
     }
 
@@ -123,27 +166,32 @@ namespace tama {
     void Game::careMenu() {
         while (true) {
             header();
-            std::cout <<
-                    "\n1. Покормить\n2. Поиграть\n3. Помыть\n4. Лечить\n5. Погладить\n6. Тренировка\n7. Спать\n8. Разбудить\n9. Предмет из инвентаря\n0. Назад\n";
+            std::cout
+                    << "\n1. Покормить\n2. Поиграть\n3. Помыть\n4. Лечить\n"
+                    << "5. Погладить\n6. Тренировка\n7. Спать\n"
+                    << "8. Предмет из инвентаря\n9. Погулять\n0. Назад\n";
 
-            int c = readChoice(0, 9);
-            if (!c) return;
+            const int c = readChoice(0, 9);
+            if (!std::cin || c == 0) return;
 
-            if (c == 9) {
+            if (c == 8) {
                 inventoryMenu();
                 pause();
                 continue;
             }
 
             bool acted = false;
+            DailyTask action = DailyTask::None;
 
             switch (c) {
                 case 1:
                     acted = needs_.feed(pet_);
+                    action = DailyTask::Feed;
                     break;
 
                 case 2:
                     acted = needs_.play(pet_);
+                    action = DailyTask::Play;
                     if (!acted && !needs_.canPlay(pet_)) {
                         std::cout << "Питомец слишком устал или плохо себя чувствует.\n";
                     }
@@ -151,6 +199,7 @@ namespace tama {
 
                 case 3:
                     acted = needs_.clean(pet_);
+                    action = DailyTask::Clean;
                     break;
 
                 case 4:
@@ -169,16 +218,46 @@ namespace tama {
                     break;
 
                 case 7:
-                    acted = needs_.sleep(pet_);
-                    break;
+                    if (needs_.sleep(pet_)) {
+                        constexpr int sleepMinutes = 8 * 60;
 
-                case 8:
-                    acted = needs_.wake(pet_);
+                        advanceTime(sleepMinutes);
+                        pet_.setSleeping(false);
+
+                        std::cout << "Питомец поспал 8 часов и проснулся.\n";
+                    } else if (pet_.sleeping()) {
+                        std::cout << "Питомец уже спит.\n";
+                    } else {
+                        std::cout << "Питомец полон энергии и пока не хочет спать.\n";
+                    }
+
+                    pause();
+                    continue;
+
+                case 9:
+                    acted = needs_.walk(pet_);
+
+                    if (!acted) {
+                        if (pet_.sleeping()) {
+                            std::cout << "Питомец спит.\n";
+                        } else if (pet_.stats().hunger < 20) {
+                            std::cout << "Питомец слишком голоден. Сначала покорми его.\n";
+                        } else if (pet_.stats().health <= 10) {
+                            std::cout << "Питомец плохо себя чувствует. Ему нужно лечение.\n";
+                        } else {
+                            std::cout << "Питомец слишком устал для прогулки.\n";
+                        }
+
+                        pause();
+                        continue;
+                    }
+
+                    action = DailyTask::Walk;
                     break;
             }
 
             if (acted) {
-                advanceTime(30);
+                advanceTime(30, action);
             } else {
                 std::cout << "Сейчас это действие не принесёт пользы.\n";
             }
@@ -208,13 +287,30 @@ namespace tama {
     void Game::inventoryMenu() {
         inventory_.print(std::cout);
         std::cout << "Номер предмета для использования (0 — отмена):\n";
-        int c = readChoice(0, static_cast<int>(inventory_.items().size()));
-        if (c > 0) {
-            if (inventory_.use(static_cast<std::size_t>(c - 1), pet_, needs_)) {
-                std::cout << "Предмет использован.\n";
-                advanceTime(20);
-            } else std::cout << "Не удалось использовать предмет.\n";
+
+        const int c = readChoice(0, static_cast<int>(inventory_.items().size()));
+        if (!std::cin || c == 0) return;
+
+        const auto index = static_cast<std::size_t>(c - 1);
+        if (!inventory_.use(index, pet_, needs_)) {
+            std::cout << "Не удалось использовать предмет.\n";
+            return;
         }
+
+        DailyTask action = DailyTask::None;
+        switch (inventory_.items()[index].type) {
+            case ItemType::Food: action = DailyTask::Feed;
+                break;
+            case ItemType::Toy: action = DailyTask::Play;
+                break;
+            case ItemType::Cleaning: action = DailyTask::Clean;
+                break;
+            case ItemType::Medicine:
+            case ItemType::Special: break;
+        }
+
+        std::cout << "Предмет использован.\n";
+        advanceTime(20, action);
     }
 
     void Game::renamePet() {

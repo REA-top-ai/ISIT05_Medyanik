@@ -41,7 +41,7 @@ export namespace tama {
 
         void meter(const std::string &, int) const;
 
-        void advanceTime(int);
+        void advanceTime(int m, DailyTask action = DailyTask::None);
 
         void careMenu();
 

@@ -1,8 +1,18 @@
 module;
-#include <string>
 #include <random>
+#include <string>
+
 export module tamagotchi.world;
+
 export namespace tama {
+    enum class DailyTask {
+        None = 0,
+        Feed = 1,
+        Play = 2,
+        Walk = 3,
+        Clean = 4
+    };
+
     class GameWorld {
     public:
         GameWorld();
@@ -29,10 +39,28 @@ export namespace tama {
 
         std::string randomEvent();
 
-        void restore(int, int, int, int);
+        static constexpr int dailyReward = 15;
+
+        const char *dailyTaskText() const;
+
+        DailyTask dailyTask() const;
+
+        int dailyProgress() const;
+
+        int dailyGoal() const;
+
+        bool recordDailyAction(DailyTask action);
+
+        void restore(int day, int hour, int minute, int coins,
+                     DailyTask task, int progress);
 
     private:
         int day_ = 1, hour_ = 8, minute_ = 0, coins_ = 100;
         std::mt19937 random_;
+
+        DailyTask dailyTask_ = DailyTask::Play;
+        int dailyProgress_ = 0;
+
+        void chooseDailyTask();
     };
 }

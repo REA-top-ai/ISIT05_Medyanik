@@ -41,12 +41,17 @@ namespace tama {
     }
 
     Mood Pet::mood() const {
-        if (sleeping_)return Mood::Sleeping;
-        if (stats_.health < 30)return Mood::Sick;
-        if (stats_.happiness < 20)return Mood::Sad;
-        if (stats_.hunger < 20)return Mood::Angry;
-        if (stats_.happiness < 45 || stats_.energy < 25)return Mood::Bored;
-        if (stats_.happiness > 75 && stats_.health > 70)return Mood::Happy;
+        if (sleeping_) return Mood::Sleeping;
+        if (stats_.health < 30) return Mood::Sick;
+        if (stats_.hunger < 20) return Mood::Angry;
+        if (stats_.energy < 25) return Mood::Tired;
+        if (stats_.happiness < 20) return Mood::Sad;
+        if (stats_.happiness < 45) return Mood::Bored;
+
+        if (stats_.happiness > 75 && stats_.health > 70) {
+            return Mood::Happy;
+        }
+
         return Mood::Calm;
     }
 
@@ -54,14 +59,24 @@ namespace tama {
 
     std::string Pet::greeting() const {
         switch (mood()) {
-            case Mood::Happy: return "Ура! Я рад тебя видеть!";
-            case Mood::Calm: return "Привет! Чем займёмся?";
-            case Mood::Bored: return "Мне скучно...";
-            case Mood::Sad: return "Побудь со мной.";
-            case Mood::Angry: return "Я очень голоден!";
-            case Mood::Sick: return "Мне нехорошо. Помоги мне.";
-            case Mood::Sleeping: return "Хр-р-р...";
+            case Mood::Happy:
+                return "Ура! Я рад тебя видеть!";
+            case Mood::Calm:
+                return "Привет! Чем займёмся?";
+            case Mood::Bored:
+                return "Мне скучно...";
+            case Mood::Sad:
+                return "Побудь со мной.";
+            case Mood::Angry:
+                return "Я очень голоден!";
+            case Mood::Sick:
+                return "Мне нехорошо. Помоги мне.";
+            case Mood::Sleeping:
+                return "Хр-р-р...";
+            case Mood::Tired:
+                return "Я очень устал... Хочу поспать.";
         }
+
         return "Мяу!";
     }
 

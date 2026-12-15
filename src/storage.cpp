@@ -35,7 +35,7 @@ namespace tama {
         if (!out) return false;
 
         const Stats &stats = pet.stats();
-        out << "TAMA_SAVE_2\n" << pet.name() << '\n' << pet.species() << '\n';
+        out << "TAMA_SAVE_4\n" << pet.name() << '\n' << pet.species() << '\n';
         out << stats.hunger << ' ' << stats.happiness << ' ' << stats.energy << ' '
                 << stats.cleanliness << ' ' << stats.health << ' '
                 << stats.experience << ' ' << stats.level << '\n';
@@ -57,6 +57,7 @@ namespace tama {
             out << id << '\n';
         }
 
+        out << static_cast<int>(world.dailyTask()) << ' ' << world.dailyProgress() << '\n';
         out.close();
         if (!out) {
             std::filesystem::remove(temporary, error);
@@ -81,7 +82,12 @@ namespace tama {
         if (!std::getline(in, marker)) return false;
 
         const bool legacy = marker == "TAMA_SAVE_1";
-        if (!legacy && marker != "TAMA_SAVE_2") return false;
+        const bool fixedTask = marker == "TAMA_SAVE_3";
+        const bool randomTask = marker == "TAMA_SAVE_4";
+
+        if (!legacy && !fixedTask && !randomTask && marker != "TAMA_SAVE_2") {
+            return false;
+        }
 
         std::string name;
         std::string species;
@@ -140,9 +146,28 @@ namespace tama {
             }
         }
 
+        int taskId = static_cast<int>(DailyTask::Play);
+        int dailyProgress = 0;
+
+        if (fixedTask) {
+            if (!(in >> dailyProgress) || dailyProgress < 0 || dailyProgress > 2) {
+                return false;
+            }
+
+            if (dailyProgress == 2) dailyProgress = 3;
+        } else if (randomTask) {
+            if (!(in >> taskId >> dailyProgress)
+                || taskId < static_cast<int>(DailyTask::Feed)
+                || taskId > static_cast<int>(DailyTask::Clean)
+                || dailyProgress < 0 || dailyProgress > 3) {
+                return false;
+            }
+        }
+
         pet = Pet(name, species);
-        pet.restore(stats, sleeping, age, actions, feeds, plays);
-        world.restore(day, hour, minute, coins);
+        pet.restore(stats, false, age, actions, feeds, plays);
+        world.restore(day, hour, minute, coins,
+                      static_cast<DailyTask>(taskId), dailyProgress);
         inventory.restoreItems(items);
 
         if (legacy) {

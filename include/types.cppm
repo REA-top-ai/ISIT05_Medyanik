@@ -1,10 +1,17 @@
 module;
 #include <string>
-#include <vector>
-#include <iosfwd>
 export module tamagotchi.types;
 export namespace tama {
-    enum class Mood { Happy, Calm, Bored, Sad, Angry, Sick, Sleeping };
+    enum class Mood {
+        Happy,
+        Calm,
+        Bored,
+        Sad,
+        Angry,
+        Sick,
+        Sleeping,
+        Tired
+    };
 
     enum class ItemType { Food, Toy, Medicine, Cleaning, Special };
 

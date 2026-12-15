@@ -10,13 +10,13 @@ export namespace tama {
 
         bool play(Pet &, int fun = 18) const;
 
+        bool walk(Pet &) const;
+
         bool clean(Pet &) const;
 
         bool heal(Pet &, int amount = 30) const;
 
         bool sleep(Pet &) const;
-
-        bool wake(Pet &) const;
 
         bool train(Pet &) const;
 

@@ -28,17 +28,25 @@ namespace tama {
 
     bool NeedsSystem::play(Pet &p, int fun) const {
         if (!canPlay(p)) return false;
+        if (p.stats().hunger < 20) return false;
+        if (!canIncrease(p.stats().happiness, fun)) return false;
 
-        const Stats &s = p.stats();
-        if (!canIncrease(s.hunger, 5) &&
-            !canIncrease(s.happiness, fun)) {
-            return false;
-        }
-
-        p.apply(5, fun, -12, -3, 0);
+        p.apply(-5, fun, -12, -3, 0);
         p.addPlay();
         p.addExperience(12);
         p.addAction();
+
+        return true;
+    }
+
+    bool NeedsSystem::walk(Pet &p) const {
+        if (!canPlay(p)) return false;
+        if (p.stats().hunger < 20) return false;
+
+        p.apply(-5, 15, -8, -3, 0);
+        p.addExperience(10);
+        p.addAction();
+
         return true;
     }
 
@@ -76,34 +84,30 @@ namespace tama {
 
     bool NeedsSystem::sleep(Pet &p) const {
         if (p.sleeping()) return false;
+        if (p.stats().energy >= 80) return false;
 
         p.setSleeping(true);
         p.addAction();
-        return true;
-    }
 
-    bool NeedsSystem::wake(Pet &p) const {
-        if (!p.sleeping()) return false;
-
-        p.setSleeping(false);
-        p.apply(0, 0, 35, 0, 0);
-        p.addAction();
         return true;
     }
 
     bool NeedsSystem::train(Pet &p) const {
         if (!canPlay(p)) return false;
+        if (p.stats().hunger < 20) return false;
+        if (p.stats().energy < 20) return false;
 
         const Stats &s = p.stats();
-        if (!canIncrease(s.hunger, 4) &&
-            !canIncrease(s.happiness, 5) &&
+
+        if (!canIncrease(s.happiness, 5) &&
             !canIncrease(s.health, 1)) {
             return false;
         }
 
-        p.apply(4, 5, -18, -2, 1);
+        p.apply(-7, 5, -18, -2, 1);
         p.addExperience(20);
         p.addAction();
+
         return true;
     }
 
@@ -119,14 +123,14 @@ namespace tama {
 
     void NeedsSystem::tick(Pet &p) const {
         if (p.sleeping()) {
-            p.apply(-1, 1, 8, 0, 0);
+            p.apply(-1, 1, 5, 0, 0);
             return;
         }
 
-        p.apply(-3, -2, -2, -2, 0);
+        p.apply(-3, -2, -2, -1, 0);
 
         if (p.stats().hunger < 15 || p.stats().cleanliness < 10) {
-            p.apply(0, -2, 0, 0, -3);
+            p.apply(0, -2, 0, 0, -2);
         }
 
         if (p.stats().health < 35) {

@@ -14,7 +14,9 @@ namespace tama {
             case Mood::Angry: return "Сердится";
             case Mood::Sick: return "Болеет";
             case Mood::Sleeping: return "Спит";
+            case Mood::Tired: return "Устал";
         }
+
         return "Неизвестно";
     }
 

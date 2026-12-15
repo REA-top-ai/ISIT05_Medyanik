@@ -2,7 +2,6 @@ module;
 #include <string>
 #include <vector>
 #include <iosfwd>
-#include <cstddef>
 export module tamagotchi.inventory;
 import tamagotchi.types;
 import tamagotchi.pet;
