@@ -23,20 +23,34 @@ target_sources(bmp_reader
 )
 
 
-add_executable(list_demo
-        List/main.cpp
-        List/lib/src/List.cpp
+add_library(idx_lib STATIC
+        idx_lst/lib/src/List.cpp
+        idx_lst/lib/src/Index.cpp
 )
 
-target_sources(list_demo
-        PRIVATE
+target_sources(idx_lib
+        PUBLIC
         FILE_SET CXX_MODULES
-        BASE_DIRS List/lib/include
-        FILES List/lib/include/List.cppm
+        BASE_DIRS idx_lst/lib/include
+        FILES
+        idx_lst/lib/include/List.cppm
+        idx_lst/lib/include/Index.cppm
+        PRIVATE
+        FILE_SET binary_module TYPE CXX_MODULES
+        BASE_DIRS idx_lst/lib/include
+        FILES idx_lst/lib/include/BinaryFile.cppm
 )
 
+add_executable(list_demo idx_lst/main.cpp)
+target_link_libraries(list_demo PRIVATE idx_lib)
 
-if(MSVC)
+foreach (app IN ITEMS list_builder index_builder index_search deduplicate_list)
+    add_executable(${app} idx_lst/${app}.cpp)
+    target_link_libraries(${app} PRIVATE idx_lib)
+endforeach ()
+
+
+if (MSVC)
     target_compile_options(bmp_reader PRIVATE /utf-8)
     target_compile_options(list_demo PRIVATE /utf-8)
-endif()
+endif ()

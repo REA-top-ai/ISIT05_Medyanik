@@ -11,12 +11,12 @@ int main() {
     list.push_back(30);
     list.push_front(5);
     std::cout << "После добавления: ";
-    list.print();                       // [5, 10, 20, 30]
+    list.print(); // [5, 10, 20, 30]
 
     // вставка по индексу
     list.insert(2, 15);
     std::cout << "После insert(2, 15): ";
-    list.print();                       // [5, 10, 15, 20, 30]
+    list.print(); // [5, 10, 15, 20, 30]
 
     // поиск и получение значения
     std::cout << "Индекс числа 20: " << list.find(20) << '\n';
@@ -29,7 +29,7 @@ int main() {
     list.remove_at(0);
     list.remove_value(30);
     std::cout << "После удаления: ";
-    list.print();                       // [10, 15, 20]
+    list.print(); // [10, 15, 20]
 
     // проверка ошибок: индекс вне списка
     if (!list.remove_at(100)) {
