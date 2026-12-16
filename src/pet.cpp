@@ -10,11 +10,21 @@ namespace tama {
     const std::string &Pet::name() const { return name_; }
     const std::string &Pet::species() const { return species_; }
     const Stats &Pet::stats() const { return stats_; }
+
+    const char *Pet::stage() const {
+        if (age_ >= 14) return "Взрослый";
+        if (age_ >= 3) return "Подросток";
+        if (species_ == "Котик") return "Котёнок";
+        if (species_ == "Пёс") return "Щенок";
+        return "Малыш";
+    }
+
     bool Pet::sleeping() const { return sleeping_; }
     int Pet::ageDays() const { return age_; }
     int Pet::actions() const { return actions_; }
     int Pet::feedCount() const { return feeds_; }
     int Pet::playCount() const { return plays_; }
+    void Pet::setSpecies(const std::string &value) { species_ = value; }
     void Pet::rename(const std::string &v) { if (!v.empty())name_ = v; }
     void Pet::setSleeping(bool v) { sleeping_ = v; }
     void Pet::ageOneDay() { ++age_; }
@@ -58,26 +68,30 @@ namespace tama {
     bool Pet::critical() const { return stats_.health <= 0 || stats_.hunger <= 0; }
 
     std::string Pet::greeting() const {
+        const auto say = [&](const char *cat, const char *dog, const char *hamster) {
+            if (species_ == "Пёс") return dog;
+            if (species_ == "Хомяк") return hamster;
+            return cat;
+        };
         switch (mood()) {
             case Mood::Happy:
-                return "Ура! Я рад тебя видеть!";
+                return say("Мур-р! Почешешь за ушком?", "Гав! Я так рад, что ты здесь!", "Ура! Побегу крутить колесо!");
             case Mood::Calm:
-                return "Привет! Чем займёмся?";
+                return say("Мяу! Я пригрелся на подоконнике.", "Я уже принёс поводок. Погуляем?", "Я как раз обустраиваю норку.");
             case Mood::Bored:
-                return "Мне скучно...";
+                return say("Куда укатился мой клубок?", "Может, покидаешь мне мячик?", "Мне скучно в домике. Поиграем?");
             case Mood::Sad:
-                return "Побудь со мной.";
+                return say("Можно я посижу у тебя на коленях?", "Мне грустно. Погладишь меня?", "Возьми меня на ладошку.");
             case Mood::Angry:
-                return "Я очень голоден!";
+                return say("Мяу! Миска пустая!", "Гав! Давно пора обедать!", "За щёчками пусто. Есть что погрызть?");
             case Mood::Sick:
-                return "Мне нехорошо. Помоги мне.";
+                return say("Мне плохо, даже мурлыкать тяжело.", "Я приболел. Достань аптечку.", "Лежу в норке, мне нужно лекарство.");
             case Mood::Sleeping:
                 return "Хр-р-р...";
             case Mood::Tired:
-                return "Я очень устал... Хочу поспать.";
+                return say("Глаза слипаются. Свернусь клубочком.", "Лапы устали. Пора спать.", "Колесо подождёт. Хочу в норку спать.");
         }
-
-        return "Мяу!";
+        return {};
     }
 
     void Pet::restore(const Stats &s, bool sl, int age, int actions, int feeds, int plays) {

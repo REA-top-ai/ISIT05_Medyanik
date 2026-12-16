@@ -1,5 +1,6 @@
 module;
 #include <cstddef>
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <limits>
@@ -31,11 +32,17 @@ namespace tama {
         auto temporary = target;
         temporary += ".tmp";
 
+        const auto status = std::filesystem::symlink_status(temporary, error);
+        if (status.type() != std::filesystem::file_type::not_found) {
+            if (!std::filesystem::is_regular_file(status)
+                || !std::filesystem::remove(temporary, error))
+                return false;
+        }
         std::ofstream out(temporary);
         if (!out) return false;
 
         const Stats &stats = pet.stats();
-        out << "TAMA_SAVE_4\n" << pet.name() << '\n' << pet.species() << '\n';
+        out << "TAMA_SAVE_6\n" << pet.name() << '\n' << pet.species() << '\n';
         out << stats.hunger << ' ' << stats.happiness << ' ' << stats.energy << ' '
                 << stats.cleanliness << ' ' << stats.health << ' '
                 << stats.experience << ' ' << stats.level << '\n';
@@ -48,7 +55,7 @@ namespace tama {
         for (const auto &item: inventory.items()) {
             out << item.id << '\n' << item.name << '\n' << item.description << '\n'
                     << static_cast<int>(item.type) << ' ' << item.price << ' '
-                    << item.power << ' ' << item.quantity << '\n';
+                    << item.power << ' ' << item.quantity << ' ' << item.remaining << '\n';
         }
 
         const auto unlocked = achievements.unlockedIds();
@@ -58,6 +65,7 @@ namespace tama {
         }
 
         out << static_cast<int>(world.dailyTask()) << ' ' << world.dailyProgress() << '\n';
+        out << (world.runId.empty() ? "-" : world.runId) << ' ' << world.eventProgress << '\n';
         out.close();
         if (!out) {
             std::filesystem::remove(temporary, error);
@@ -75,6 +83,10 @@ namespace tama {
 
     bool Storage::load(const std::string &path, Pet &pet, GameWorld &world,
                        Inventory &inventory, AchievementManager &achievements) const {
+        std::error_code error;
+        if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(path, error))
+            || std::filesystem::file_size(path, error) > 1024 * 1024 || error)
+            return false;
         std::ifstream in(path);
         if (!in) return false;
 
@@ -83,7 +95,9 @@ namespace tama {
 
         const bool legacy = marker == "TAMA_SAVE_1";
         const bool fixedTask = marker == "TAMA_SAVE_3";
-        const bool randomTask = marker == "TAMA_SAVE_4";
+        const bool durability = marker == "TAMA_SAVE_6";
+        const bool current = durability || marker == "TAMA_SAVE_5";
+        const bool randomTask = current || marker == "TAMA_SAVE_4";
 
         if (!legacy && !fixedTask && !randomTask && marker != "TAMA_SAVE_2") {
             return false;
@@ -93,11 +107,17 @@ namespace tama {
         std::string species;
         if (!std::getline(in, name) || !std::getline(in, species)) return false;
 
+        if (name.empty() || (species != "Котик" && species != "Пёс" && species != "Хомяк")) return false;
         Stats stats;
         if (!(in >> stats.hunger >> stats.happiness >> stats.energy
               >> stats.cleanliness >> stats.health >> stats.experience >> stats.level)
-            || stats.level < 1) {
+            || stats.level < 1 || stats.level > 1000000
+            || stats.experience < 0 || stats.experience >= stats.level * 100) {
             return false;
+        }
+
+        for (int value: {stats.hunger, stats.happiness, stats.energy, stats.cleanliness, stats.health}) {
+            if (value < 0 || value > 100) return false;
         }
 
         bool sleeping = false;
@@ -106,6 +126,11 @@ namespace tama {
 
         int day = 0, hour = 0, minute = 0, coins = 0;
         if (!(in >> day >> hour >> minute >> coins)) return false;
+
+        if (day < 1 || hour < 0 || hour > 23 || minute < 0 || minute > 59) return false;
+        for (int value: {age, actions, feeds, plays, day, coins}) {
+            if (value < 0 || value > 1000000000) return false;
+        }
 
         std::size_t itemCount = 0;
         if (!(in >> itemCount) || itemCount > 500) return false;
@@ -128,8 +153,24 @@ namespace tama {
                 return false;
             }
 
-            item.type = static_cast<ItemType>(type);
-            items.push_back(item);
+            const auto &catalog = inventory.shop();
+            const auto found = std::find_if(catalog.begin(), catalog.end(),
+                                            [&](const Item &entry) { return entry.id == item.id; });
+            if (found == catalog.end() || static_cast<int>(found->type) != type
+                || item.quantity < 0 || item.quantity > 1000000)
+                return false;
+            if (durability) {
+                if (!(in >> item.remaining) || item.remaining < 1 || item.remaining > found->capacity)
+                    return false;
+            } else {
+                item.remaining = found->capacity;
+            }
+            if (std::any_of(items.begin(), items.end(),
+                            [&](const Item &entry) { return entry.id == item.id; }))
+                return false;
+            items.push_back(*found);
+            items.back().remaining = item.remaining;
+            items.back().quantity = item.quantity;
             in.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         }
 
@@ -164,10 +205,25 @@ namespace tama {
             }
         }
 
+        std::string runId;
+        int progress = 0;
+        if (current) {
+            if (!(in >> runId >> progress) || progress < 0 || progress > 3) return false;
+            if (runId == "-") runId.clear();
+            else if (runId.size() != 24 || runId.find_first_not_of("0123456789") != std::string::npos
+                     || stats.health == 0)
+                return false;
+        }
+        in >> std::ws;
+        if (!in.eof()) return false;
+        GameWorld restored;
+        restored.restore(day, hour, minute, coins, static_cast<DailyTask>(taskId), dailyProgress);
+        if (dailyProgress != restored.dailyProgress()) return false;
+        restored.runId = runId;
+        restored.eventProgress = progress;
         pet = Pet(name, species);
         pet.restore(stats, false, age, actions, feeds, plays);
-        world.restore(day, hour, minute, coins,
-                      static_cast<DailyTask>(taskId), dailyProgress);
+        world = restored;
         inventory.restoreItems(items);
 
         if (legacy) {

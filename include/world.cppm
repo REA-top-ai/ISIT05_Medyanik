@@ -4,6 +4,8 @@ module;
 
 export module tamagotchi.world;
 
+import tamagotchi.pet;
+
 export namespace tama {
     enum class DailyTask {
         None = 0,
@@ -37,7 +39,13 @@ export namespace tama {
 
         std::string timeString() const;
 
-        std::string randomEvent();
+        std::string triggerEvent(Pet &, DailyTask action);
+
+        std::string nextEvent(Pet &, DailyTask action);
+
+        // Empty for normal games. Identifies the run, independently of pet names.
+        std::string runId;
+        int eventProgress = 0;
 
         static constexpr int dailyReward = 15;
 

@@ -1,9 +1,13 @@
 module;
 #include <algorithm>
+#include <string>
+
 #include <iomanip>
 #include <sstream>
 #include <random>
 module tamagotchi.world;
+import tamagotchi.types;
+
 namespace tama {
     GameWorld::GameWorld() : random_(std::random_device{}()) {
         chooseDailyTask();
@@ -90,16 +94,54 @@ namespace tama {
         return s.str();
     }
 
-    std::string GameWorld::randomEvent() {
+    std::string GameWorld::nextEvent(Pet &pet, DailyTask action) {
+        if (pet.sleeping() || ++eventProgress < 4) return {};
+        eventProgress = 0;
+        return triggerEvent(pet, action);
+    }
+
+    std::string GameWorld::triggerEvent(Pet &pet, DailyTask action) {
+        const auto before = pet.stats();
+        if (action == DailyTask::Walk && chance(50)) {
+            pet.apply(0, 0, 0, -6, 0);
+            return "Питомец пробежал по луже. Чистота " + std::to_string(pet.stats().cleanliness - before.cleanliness);
+        }
+        if (action == DailyTask::Clean && chance(50)) {
+            addCoins(5);
+            return "В полотенце нашлось 5 монет.";
+        }
         switch (randomInt(1, 6)) {
-            case 1: addCoins(10);
-                return "Ты нашёл 10 монет!";
-            case 2: return "Солнечный день поднял настроение.";
-            case 3: return "Питомец увидел бабочку.";
-            case 4: return "Тихий день без происшествий.";
-            case 5: addCoins(5);
-                return "Сосед подарил 5 монет.";
-            default: return "Питомец исследовал комнату.";
+            case 1:
+                addCoins(10);
+                return "Нашлись монеты! +10 монет.";
+            case 2:
+                pet.apply(0, 0, 8, 0, 0);
+                return "Короткий отдых. Энергия +" + std::to_string(pet.stats().energy - before.energy);
+            case 3: {
+                pet.apply(0, 8, 0, 0, 0);
+                const std::string sight = action == DailyTask::Walk
+                                              ? "Встреча в парке."
+                                              : hour_ >= 7 && hour_ < 20
+                                                    ? "Бабочка у окна."
+                                                    : "Огоньки за окном.";
+                return sight + " Счастье +" + std::to_string(pet.stats().happiness - before.happiness);
+            }
+            case 4:
+                if (action == DailyTask::Play || action == DailyTask::Feed) {
+                    pet.apply(0, 0, 0, -6, 0);
+                    const std::string reason = action == DailyTask::Play
+                                                   ? "Игрушка закатилась под шкаф."
+                                                   : "Питомец испачкал мордочку.";
+                    return reason + " Чистота " + std::to_string(pet.stats().cleanliness - before.cleanliness);
+                }
+                addCoins(8);
+                return "Бонус за заботу. +8 монет.";
+            case 5:
+                addCoins(5);
+                return "Подарок соседа. +5 монет.";
+            default:
+                pet.addExperience(5);
+                return "Питомец освоил новый трюк. +5 опыта.";
         }
     }
 

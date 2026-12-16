@@ -16,6 +16,7 @@ add_executable(tamagotchi
         src/storage.cpp
         src/achievements.cpp
         src/game.cpp
+        src/admin.cpp
 )
 
 

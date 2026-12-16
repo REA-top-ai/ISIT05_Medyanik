@@ -1,5 +1,6 @@
 module;
 #include <string>
+#include <optional>
 export module tamagotchi.game;
 import tamagotchi.types;
 import tamagotchi.pet;
@@ -22,8 +23,19 @@ export namespace tama {
         Inventory inventory_;
         Storage storage_;
         AchievementManager achievements_;
+        int rewardedLevel_ = 1;
         bool running_ = true;
-        int eventCounter_ = 0;
+        std::string activeSlot_;
+
+        bool start();
+
+        bool loadSlot();
+
+        bool ownsSlot() const;
+
+        void checkpoint();
+
+        void finishRun();
 
         std::string chooseSaveSlot() const;
 
@@ -31,7 +43,17 @@ export namespace tama {
 
         void deleteSaveSlot() const;
 
-        int readChoice(int, int) const;
+        static constexpr int adminCommand = -1;
+
+        int readChoice(int, int, bool allowAdmin = false) const;
+
+        void adminMenu();
+
+        bool adminEdit(int choice, std::optional<int> value = std::nullopt);
+
+        bool confirmDeath() const;
+
+        void rewardProgress();
 
         void pause() const;
 
@@ -41,13 +63,21 @@ export namespace tama {
 
         void meter(const std::string &, int) const;
 
-        void advanceTime(int m, DailyTask action = DailyTask::None);
+        void advanceTime(Stats before, int m, DailyTask action = DailyTask::None);
 
         void careMenu();
 
         void shopMenu();
 
-        void inventoryMenu();
+        void inventoryMenu(std::optional<ItemType> filter = std::nullopt);
+
+        void miniGames();
+
+        int guessNumber();
+
+        int quickMath();
+
+        int rockPaperScissors();
 
         void renamePet();
 

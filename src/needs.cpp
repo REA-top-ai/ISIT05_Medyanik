@@ -1,4 +1,5 @@
 module;
+#include <string>
 
 module tamagotchi.needs;
 import tamagotchi.types;
@@ -31,6 +32,7 @@ namespace tama {
         if (p.stats().hunger < 20) return false;
         if (!canIncrease(p.stats().happiness, fun)) return false;
 
+        if (p.species() == "Пёс") fun += 5;
         p.apply(-5, fun, -12, -3, 0);
         p.addPlay();
         p.addExperience(12);
@@ -50,17 +52,17 @@ namespace tama {
         return true;
     }
 
-    bool NeedsSystem::clean(Pet &p) const {
+    bool NeedsSystem::clean(Pet &p, int strength) const {
         if (p.sleeping()) return false;
 
         const Stats &s = p.stats();
         if (!canIncrease(s.happiness, 7) &&
-            !canIncrease(s.cleanliness, 35) &&
+            !canIncrease(s.cleanliness, strength) &&
             !canIncrease(s.health, 2)) {
             return false;
         }
 
-        p.apply(0, 7, -3, 35, 2);
+        p.apply(0, 7, -3, strength, 2);
         p.addExperience(6);
         p.addAction();
         return true;
@@ -105,7 +107,7 @@ namespace tama {
         }
 
         p.apply(-7, 5, -18, -2, 1);
-        p.addExperience(20);
+        p.addExperience(p.ageDays() >= 14 ? 25 : 20);
         p.addAction();
 
         return true;
@@ -123,11 +125,12 @@ namespace tama {
 
     void NeedsSystem::tick(Pet &p) const {
         if (p.sleeping()) {
-            p.apply(-1, 1, 5, 0, 0);
+            p.apply(-1, 1, p.species() == "Котик" ? 6 : 5, 0, 0);
+            if (p.stats().hunger == 0) p.apply(0, 0, 0, 0, -2);
             return;
         }
 
-        p.apply(-3, -2, -2, -1, 0);
+        p.apply(p.species() == "Хомяк" ? -2 : -3, -2, -2, -1, 0);
 
         if (p.stats().hunger < 15 || p.stats().cleanliness < 10) {
             p.apply(0, -2, 0, 0, -2);

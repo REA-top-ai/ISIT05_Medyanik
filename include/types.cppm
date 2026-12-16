@@ -24,12 +24,16 @@ export namespace tama {
         std::string id, name, description;
         ItemType type = ItemType::Food;
         int price = 0, power = 0, quantity = 0;
+        // Only the first copy in a stack can be partially used.
+        int capacity = 1, remaining = 1;
     };
 
     struct AchievementData {
         std::string id, title, description;
         bool unlocked = false;
     };
+
+    std::string coinAmount(int amount);
 
     int clampStat(int value);
 

@@ -14,7 +14,7 @@ export namespace tama {
     public:
         AchievementManager();
 
-        void check(const Pet &, GameWorld &);
+        void check(Pet &, GameWorld &);
 
         void print(std::ostream &) const;
 
@@ -22,11 +22,13 @@ export namespace tama {
 
         void restoreUnlocked(const std::vector<std::string> &ids);
 
+        void unlockAll();
+
         void restoreLegacy(const Pet &);
 
     private:
         std::vector<AchievementData> data_;
 
-        void unlock(const std::string &, GameWorld &);
+        void unlock(const std::string &, Pet &, GameWorld &);
     };
 }

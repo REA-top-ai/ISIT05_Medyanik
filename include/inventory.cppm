@@ -2,6 +2,7 @@ module;
 #include <string>
 #include <vector>
 #include <iosfwd>
+#include <optional>
 export module tamagotchi.inventory;
 import tamagotchi.types;
 import tamagotchi.pet;
@@ -21,7 +22,7 @@ export namespace tama {
 
         bool use(std::size_t index, Pet &, const NeedsSystem &);
 
-        void print(std::ostream &) const;
+        std::vector<std::size_t> print(std::ostream &, std::optional<ItemType> filter) const;
 
         void printShop(std::ostream &) const;
 

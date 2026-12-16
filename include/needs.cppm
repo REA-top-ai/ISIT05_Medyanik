@@ -12,7 +12,7 @@ export namespace tama {
 
         bool walk(Pet &) const;
 
-        bool clean(Pet &) const;
+        bool clean(Pet &, int strength = 35) const;
 
         bool heal(Pet &, int amount = 30) const;
 

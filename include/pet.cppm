@@ -15,6 +15,8 @@ export namespace tama {
 
         bool sleeping() const;
 
+        const char *stage() const;
+
         int ageDays() const;
 
         int actions() const;
@@ -22,6 +24,8 @@ export namespace tama {
         int feedCount() const;
 
         int playCount() const;
+
+        void setSpecies(const std::string &value);
 
         void rename(const std::string &value);
 

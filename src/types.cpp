@@ -3,6 +3,17 @@ module;
 #include <string>
 module tamagotchi.types;
 namespace tama {
+    std::string coinAmount(int amount) {
+        const int last = amount % 10;
+        const int pair = amount % 100;
+        const char *unit = "монет";
+        if (pair < 11 || pair > 14) {
+            if (last == 1) unit = "монета";
+            else if (last >= 2 && last <= 4) unit = "монеты";
+        }
+        return std::to_string(amount) + " " + unit;
+    }
+
     int clampStat(int v) { return std::clamp(v, 0, 100); }
 
     std::string moodName(Mood m) {
@@ -23,9 +34,9 @@ namespace tama {
     std::string itemTypeName(ItemType t) {
         switch (t) {
             case ItemType::Food: return "Еда";
-            case ItemType::Toy: return "Игрушка";
-            case ItemType::Medicine: return "Лекарство";
-            case ItemType::Cleaning: return "Уход";
+            case ItemType::Toy: return "Игрушки";
+            case ItemType::Medicine: return "Медицина";
+            case ItemType::Cleaning: return "Гигиена";
             case ItemType::Special: return "Особое";
         }
         return "Другое";
