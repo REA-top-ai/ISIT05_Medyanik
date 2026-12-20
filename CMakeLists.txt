@@ -35,6 +35,7 @@ target_sources(idx_lib
         FILES
         idx_lst/lib/include/List.cppm
         idx_lst/lib/include/Index.cppm
+        idx_lst/lib/include/SearchResult.cppm
         PRIVATE
         FILE_SET binary_module TYPE CXX_MODULES
         BASE_DIRS idx_lst/lib/include

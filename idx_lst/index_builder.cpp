@@ -18,6 +18,7 @@ int main(int argc, char* argv[]) {
             return 1;
         }
         Index index(&list);
+        index.rebalance();
         index.serialize(argv[2]);
         std::cout << "Saved index to " << argv[2] << '\n';
     } catch (const std::exception& error) {

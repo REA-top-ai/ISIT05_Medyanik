@@ -41,6 +41,11 @@ namespace binary_file {
             std::filesystem::remove(path, error);
         }
 
+        TemporaryDirectory(const TemporaryDirectory &) = delete;
+        TemporaryDirectory &operator=(const TemporaryDirectory &) = delete;
+        TemporaryDirectory(TemporaryDirectory &&) = delete;
+        TemporaryDirectory &operator=(TemporaryDirectory &&) = delete;
+
         std::filesystem::path path;
     };
 

@@ -5,6 +5,7 @@ module;
 #include <iostream>
 #include <limits>
 #include <string>
+#include <utility>
 
 module list;
 import idx_binary_file;
@@ -27,6 +28,54 @@ List::~List() {
     if (head == this) {
         clear();
     }
+}
+
+List::List(const List &other) : List() {
+    if (other.head != &other) {
+        throw std::logic_error("Only a whole list can be copied");
+    }
+
+    for (const List *node = other.next; node != nullptr; node = node->next) {
+        add(node->value);
+    }
+}
+
+List &List::operator=(const List &other) {
+    if (this != &other) {
+        List copy(other);
+        *this = std::move(copy);
+    }
+    return *this;
+}
+
+List::List(List &&other) : List() {
+    *this = std::move(other);
+}
+
+List &List::operator=(List &&other) {
+    if (this == &other) {
+        return *this;
+    }
+    if (head != this || other.head != &other) {
+        throw std::logic_error("Only whole lists can be moved");
+    }
+
+    clear();
+    next = other.next;
+    tail = other.empty() ? this : other.tail;
+    size_ = other.size_;
+
+    if (next != nullptr) {
+        next->previous = this;
+    }
+    for (List *node = next; node != nullptr; node = node->next) {
+        node->head = this;
+    }
+
+    other.next = nullptr;
+    other.tail = &other;
+    other.size_ = 0;
+    return *this;
 }
 
 void List::insert_after(List *previous, int value) {
@@ -66,6 +115,10 @@ void List::remove(List *node) {
 }
 
 void List::serialize(const char *filename) const {
+    if (!check_invariant() || head != this) {
+        throw std::logic_error("List invariant violated");
+    }
+
     binary_file::save(filename, [this](std::ostream &output) {
         for (const List *node = next; node != nullptr; node = node->next) {
             binary_file::write_int(output, node->value);
@@ -145,6 +198,34 @@ int List::size() const {
 
 bool List::empty() const {
     return size_ == 0;
+}
+
+bool List::check_invariant() const {
+    const List *owner = head;
+    if (owner == nullptr || owner->head != owner ||
+        owner->previous != nullptr || owner->size_ < 0) {
+        return false;
+    }
+
+    const List *previous = owner;
+    const List *node = owner->next;
+    int count = 0;
+    bool found = this == owner;
+
+    while (node != nullptr) {
+        if (count == owner->size_ || node->head != owner ||
+            node->previous != previous) {
+            return false;
+        }
+        if (node == this) {
+            found = true;
+        }
+        ++count;
+        previous = node;
+        node = node->next;
+    }
+
+    return found && count == owner->size_ && owner->tail == previous;
 }
 
 void List::clear() {

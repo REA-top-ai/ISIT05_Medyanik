@@ -1,6 +1,9 @@
 #include <iostream>
+#include <memory>
+#include <utility>
 
 import list;
+import index;
 
 int main() {
     List list;
@@ -40,6 +43,46 @@ int main() {
 
     list.clear();
     std::cout << "После clear, список пуст: " << (list.empty() ? "да" : "нет") << '\n';
+
+    std::cout << "\nПравило пяти: List\n";
+    list.add(10);
+    list.add(20);
+
+    List copy(list);
+    copy.add(30);
+    std::cout << "Оригинал: ";
+    list.print();
+    std::cout << "Независимая копия: ";
+    copy.print();
+
+    List assigned;
+    assigned = copy;
+    std::cout << "После копирующего присваивания: ";
+    assigned.print();
+
+    List moved(std::move(copy));
+    std::cout << "После перемещения: ";
+    moved.print();
+    std::cout << "Исходная копия: ";
+    copy.print();
+
+    list = std::move(assigned);
+    std::cout << "После перемещающего присваивания: ";
+    list.print();
+    std::cout << "Исходный список: ";
+    assigned.print();
+
+    std::cout << "\nПравило пяти: Index\n";
+    Index tree(&list);
+    tree.rebalance();
+    Index tree_copy(tree);
+    Index tree_assigned(&list);
+    tree_assigned = tree_copy;
+    Index tree_moved(std::move(tree_copy));
+    tree = std::move(tree_assigned);
+
+    const std::unique_ptr<SearchResult> result(tree_moved.search(20));
+    std::cout << "Поиск в перемещённом дереве: " << result->exact << '\n';
 
     return 0;
 }

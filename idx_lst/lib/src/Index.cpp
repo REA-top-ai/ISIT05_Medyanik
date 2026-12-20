@@ -17,6 +17,9 @@ namespace {
         if (list == nullptr) {
             throw std::invalid_argument("List is missing");
         }
+        if (!list->check_invariant() || list->head != list) {
+            throw std::logic_error("List invariant violated");
+        }
 
         std::vector<int> values;
         values.reserve(list->size());
@@ -30,46 +33,98 @@ namespace {
 }
 
 Index::Index(List *list) : Index() {
-    const auto values = unique_values(list);
-    if (!values.empty()) {
-        build_balanced(values.data(), values.data() + values.size());
+    if (list == nullptr) {
+        throw std::invalid_argument("List is missing");
+    }
+    if (!list->check_invariant() || list->head != list) {
+        throw std::logic_error("List invariant violated");
+    }
+    for (List *node = list->head->next; node != nullptr; node = node->next) {
+        add(node);
     }
 }
 
-Index::Index(const char *filename, List *list) : Index() {
+Index::Index(const char *filename) : Index() {
     std::ifstream input(filename, std::ios::binary);
     if (!input) {
         throw std::runtime_error("Cannot open index: " + std::string(filename));
     }
 
-    const auto expected = unique_values(list);
     int count;
     if (!binary_file::read_int(input, count) || count < 0) {
         throw std::runtime_error("Invalid index header");
     }
-    if (static_cast<std::size_t>(count) != expected.size()) {
-        throw std::runtime_error("Index does not match the list");
-    }
-
-    for (int expected_value: expected) {
+    std::vector<int> values;
+    for (int i = 0; i < count; ++i) {
         int value;
-        if (!binary_file::read_int(input, value) || value != expected_value) {
-            throw std::runtime_error("Index does not match the list");
+        if (!binary_file::read_int(input, value)) {
+            throw std::runtime_error("Incomplete index");
         }
+        if (!values.empty() && value <= values.back()) {
+            throw std::runtime_error("Index values must be strictly increasing");
+        }
+        values.push_back(value);
     }
 
     int extra;
     if (binary_file::read_int(input, extra)) {
         throw std::runtime_error("Unexpected data after the index");
     }
-    if (!expected.empty()) {
-        build_balanced(expected.data(), expected.data() + expected.size());
+    if (!values.empty()) {
+        build_balanced(values.data(), values.data() + values.size());
+    }
+    if (!check_invariant()) {
+        throw std::logic_error("Index invariant violated");
+    }
+}
+
+Index::Index(const char *filename, List *list) : Index(filename) {
+    if (sorted_values() != unique_values(list)) {
+        throw std::runtime_error("Index does not match the list");
     }
 }
 
 Index::~Index() {
     delete left;
     delete right;
+}
+
+Index::Index(const Index &other) : Index() {
+    value_ = other.value_;
+    has_value_ = other.has_value_;
+
+    if (other.left != nullptr) {
+        left = new Index(*other.left);
+    }
+    if (other.right != nullptr) {
+        right = new Index(*other.right);
+    }
+}
+
+Index &Index::operator=(const Index &other) {
+    if (this != &other) {
+        Index copy(other);
+        *this = std::move(copy);
+    }
+    return *this;
+}
+
+Index::Index(Index &&other) noexcept
+    : left(std::exchange(other.left, nullptr)),
+      right(std::exchange(other.right, nullptr)),
+      value_(std::exchange(other.value_, 0)),
+      has_value_(std::exchange(other.has_value_, false)) {
+}
+
+Index &Index::operator=(Index &&other) noexcept {
+    if (this != &other) {
+        Index moved(std::move(other));
+        std::swap(left, moved.left);
+        std::swap(right, moved.right);
+        std::swap(value_, moved.value_);
+        std::swap(has_value_, moved.has_value_);
+    }
+    return *this;
 }
 
 void Index::add(List *node) {
@@ -94,6 +149,10 @@ void Index::add(List *node) {
 }
 
 SearchResult *Index::search(int target) const {
+    if (!check_invariant()) {
+        throw std::logic_error("Index invariant violated");
+    }
+
     auto result = std::make_unique<SearchResult>();
     const Index *node = this;
     while (node != nullptr && node->has_value_) {
@@ -148,6 +207,9 @@ void Index::build_balanced(const int *first, const int *last) {
 }
 
 void Index::rebalance() {
+    if (!check_invariant()) {
+        throw std::logic_error("Index invariant violated");
+    }
     if (!has_value_) {
         return;
     }
@@ -161,6 +223,9 @@ void Index::rebalance() {
 }
 
 void Index::serialize(const char *filename) const {
+    if (!check_invariant()) {
+        throw std::logic_error("Index invariant violated");
+    }
     const auto values = sorted_values();
     binary_file::save(filename, [&values](std::ostream &output) {
         binary_file::write_int(output, static_cast<int>(values.size()));
@@ -171,7 +236,30 @@ void Index::serialize(const char *filename) const {
 }
 
 void Index::extractToList(List *list) const {
+    if (list == nullptr) {
+        throw std::invalid_argument("List is missing");
+    }
+    if (!check_invariant() || !list->check_invariant() || list->head != list) {
+        throw std::logic_error("List or index invariant violated");
+    }
     for (int value: sorted_values()) {
         list->add(value);
     }
+}
+
+bool Index::check_subtree(const int *lower, const int *upper) const {
+    if (!has_value_ || (lower != nullptr && value_ <= *lower) ||
+        (upper != nullptr && value_ >= *upper)) {
+        return false;
+    }
+
+    return (left == nullptr || left->check_subtree(lower, &value_)) &&
+           (right == nullptr || right->check_subtree(&value_, upper));
+}
+
+bool Index::check_invariant() const {
+    if (!has_value_) {
+        return left == nullptr && right == nullptr;
+    }
+    return check_subtree(nullptr, nullptr);
 }

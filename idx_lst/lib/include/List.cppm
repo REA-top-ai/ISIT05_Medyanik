@@ -14,9 +14,13 @@ public:
 
     ~List();
 
-    List(const List &) = delete;
+    List(const List &other);
 
-    List &operator=(const List &) = delete;
+    List &operator=(const List &other);
+
+    List(List &&other);
+
+    List &operator=(List &&other);
 
     void add(int value);
 
@@ -41,6 +45,8 @@ public:
     int size() const;
 
     bool empty() const;
+
+    [[nodiscard]] bool check_invariant() const;
 
     void clear();
 

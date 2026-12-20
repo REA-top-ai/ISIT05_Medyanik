@@ -4,15 +4,7 @@ module;
 
 export module index;
 import list;
-
-export struct SearchResult {
-    int exact = 0;
-    bool has_exact = false;
-    int lower = 0;
-    bool has_lower = false;
-    int higher = 0;
-    bool has_higher = false;
-};
+export import search_result;
 
 export class Index {
 public:
@@ -21,13 +13,19 @@ public:
 
     explicit Index(List *list);
 
+    explicit Index(const char *filename);
+
     Index(const char *filename, List *list);
 
     ~Index();
 
-    Index(const Index &) = delete;
+    Index(const Index &other);
 
-    Index &operator=(const Index &) = delete;
+    Index &operator=(const Index &other);
+
+    Index(Index &&other) noexcept;
+
+    Index &operator=(Index &&other) noexcept;
 
     void add(List *node);
 
@@ -39,6 +37,8 @@ public:
 
     void extractToList(List *list) const;
 
+    [[nodiscard]] bool check_invariant() const;
+
 private:
     int value_ = 0;
     bool has_value_ = false;
@@ -46,6 +46,8 @@ private:
     Index() = default;
 
     void build_balanced(const int *first, const int *last);
+
+    bool check_subtree(const int *lower, const int *upper) const;
 
     std::vector<int> sorted_values() const;
 };
