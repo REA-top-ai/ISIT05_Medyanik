@@ -11,11 +11,11 @@ public:
     Index *left = nullptr;
     Index *right = nullptr;
 
-    explicit Index(List *list);
+    explicit Index(const List *list);
 
     explicit Index(const char *filename);
 
-    Index(const char *filename, List *list);
+    Index(const char *filename, const List *list);
 
     ~Index();
 
@@ -27,9 +27,9 @@ public:
 
     Index &operator=(Index &&other) noexcept;
 
-    void add(List *node);
+    void add(const List *node);
 
-    SearchResult *search(int target) const;
+    [[nodiscard]] SearchResult *search(int target) const;
 
     void rebalance();
 
@@ -49,5 +49,5 @@ private:
 
     bool check_subtree(const int *lower, const int *upper) const;
 
-    std::vector<int> sorted_values() const;
+    [[nodiscard]] std::vector<int> sorted_values() const;
 };

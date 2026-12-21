@@ -5,6 +5,7 @@ module;
 #include <random>
 #include <string>
 #include <stdexcept>
+#include <utility>
 
 export module idx_binary_file;
 
@@ -27,8 +28,8 @@ namespace binary_file {
 
     class TemporaryDirectory {
     public:
-        explicit TemporaryDirectory(const std::filesystem::path &destination)
-            : path(destination) {
+        explicit TemporaryDirectory(std::filesystem::path destination)
+            : path(std::move(destination)) {
             path += ".tmp." + std::to_string(std::random_device{}());
             if (!std::filesystem::create_directory(path)) {
                 throw std::runtime_error("Temporary directory already exists: " + path.string());

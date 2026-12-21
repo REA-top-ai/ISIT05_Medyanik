@@ -48,11 +48,11 @@ List &List::operator=(const List &other) {
     return *this;
 }
 
-List::List(List &&other) : List() {
+List::List(List &&other) noexcept(false) : List() {
     *this = std::move(other);
 }
 
-List &List::operator=(List &&other) {
+List &List::operator=(List &&other) noexcept(false) {
     if (this == &other) {
         return *this;
     }
@@ -98,7 +98,7 @@ void List::add(int value) {
     insert_after(tail, value);
 }
 
-void List::remove(List *node) {
+void List::remove(const List *node) {
     if (node == nullptr || node == this || node->head != this) {
         return;
     }

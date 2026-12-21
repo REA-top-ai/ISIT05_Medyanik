@@ -26,20 +26,21 @@ namespace {
         for (const List *node = list->head->next; node != nullptr; node = node->next) {
             values.push_back(node->value);
         }
-        std::sort(values.begin(), values.end());
-        values.erase(std::unique(values.begin(), values.end()), values.end());
+        std::ranges::sort(values);
+        const auto duplicates = std::ranges::unique(values);
+        values.erase(duplicates.begin(), duplicates.end());
         return values;
     }
 }
 
-Index::Index(List *list) : Index() {
+Index::Index(const List *list) : Index() {
     if (list == nullptr) {
         throw std::invalid_argument("List is missing");
     }
     if (!list->check_invariant() || list->head != list) {
         throw std::logic_error("List invariant violated");
     }
-    for (List *node = list->head->next; node != nullptr; node = node->next) {
+    for (const List *node = list->head->next; node != nullptr; node = node->next) {
         add(node);
     }
 }
@@ -78,7 +79,7 @@ Index::Index(const char *filename) : Index() {
     }
 }
 
-Index::Index(const char *filename, List *list) : Index(filename) {
+Index::Index(const char *filename, const List *list) : Index(filename) {
     if (sorted_values() != unique_values(list)) {
         throw std::runtime_error("Index does not match the list");
     }
@@ -127,7 +128,7 @@ Index &Index::operator=(Index &&other) noexcept {
     return *this;
 }
 
-void Index::add(List *node) {
+void Index::add(const List *node) {
     if (node == nullptr || node->head == node) {
         return;
     }

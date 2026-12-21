@@ -56,6 +56,7 @@ int main() {
     copy.print();
 
     List assigned;
+    assigned.add(99); // Проверка присваивания в непустой список
     assigned = copy;
     std::cout << "После копирующего присваивания: ";
     assigned.print();

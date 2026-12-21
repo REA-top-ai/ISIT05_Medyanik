@@ -18,13 +18,13 @@ public:
 
     List &operator=(const List &other);
 
-    List(List &&other);
+    List(List &&other) noexcept(false);
 
-    List &operator=(List &&other);
+    List &operator=(List &&other) noexcept(false);
 
     void add(int value);
 
-    void remove(List *node);
+    void remove(const List *node);
 
     void serialize(const char *filename) const;
 
@@ -40,11 +40,11 @@ public:
 
     bool get(int index, int &value) const;
 
-    int find(int value) const;
+    [[nodiscard]] int find(int value) const;
 
-    int size() const;
+    [[nodiscard]] int size() const;
 
-    bool empty() const;
+    [[nodiscard]] bool empty() const;
 
     [[nodiscard]] bool check_invariant() const;
 
@@ -59,5 +59,5 @@ private:
 
     void insert_after(List *previous, int value);
 
-    List *node_at(int index) const;
+    [[nodiscard]] List *node_at(int index) const;
 };
