@@ -11,11 +11,11 @@ public:
     Index *left = nullptr;
     Index *right = nullptr;
 
-    explicit Index(const List *list);
+    explicit Index(const List<int> *list);
 
     explicit Index(const char *filename);
 
-    Index(const char *filename, const List *list);
+    Index(const char *filename, const List<int> *list);
 
     ~Index();
 
@@ -27,7 +27,7 @@ public:
 
     Index &operator=(Index &&other) noexcept;
 
-    void add(const List *node);
+    void add(const List<int> *node);
 
     [[nodiscard]] SearchResult *search(int target) const;
 
@@ -35,7 +35,7 @@ public:
 
     void serialize(const char *filename) const;
 
-    void extractToList(List *list) const;
+    void extractToList(List<int> *list) const;
 
     [[nodiscard]] bool check_invariant() const;
 

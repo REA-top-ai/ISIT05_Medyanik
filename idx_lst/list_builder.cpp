@@ -11,7 +11,7 @@ int main(int argc, char *argv[]) {
     }
 
     try {
-        List list;
+        List<int> list;
         for (int i = 2; i < argc; ++i) {
             std::size_t consumed = 0;
             const int value = std::stoi(argv[i], &consumed);

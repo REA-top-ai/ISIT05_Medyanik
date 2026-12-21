@@ -10,9 +10,9 @@ int main(int argc, char *argv[]) {
     }
 
     try {
-        List list(argv[1]);
+        List<int> list(argv[1]);
         Index index(&list);
-        List unique_list;
+        List<int> unique_list;
         index.extractToList(&unique_list);
         unique_list.serialize(argv[1]);
 

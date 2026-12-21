@@ -11,7 +11,7 @@ int main(int argc, char* argv[]) {
     }
 
     try {
-        List list(argv[1]);
+        List<int> list(argv[1]);
         std::error_code error;
         if (std::filesystem::equivalent(argv[1], argv[2], error)) {
             std::cerr << "Choose a different file for the index.\n";

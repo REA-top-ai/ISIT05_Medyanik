@@ -1,12 +1,22 @@
+#include <algorithm>
 #include <iostream>
 #include <memory>
+#include <ranges>
+#include <string>
 #include <utility>
 
 import list;
 import index;
 
+static_assert(std::ranges::bidirectional_range<List<int>>);
+static_assert(std::ranges::bidirectional_range<const List<int>>);
+
+List<int> f(List<int> &&list) {
+    return std::move(list);
+}
+
 int main() {
-    List list;
+    List<int> list;
 
     // добавление в конец и в начало
     list.push_back(10);
@@ -48,20 +58,20 @@ int main() {
     list.add(10);
     list.add(20);
 
-    List copy(list);
+    List<int> copy(list);
     copy.add(30);
     std::cout << "Оригинал: ";
     list.print();
     std::cout << "Независимая копия: ";
     copy.print();
 
-    List assigned;
+    List<int> assigned;
     assigned.add(99); // Проверка присваивания в непустой список
     assigned = copy;
     std::cout << "После копирующего присваивания: ";
     assigned.print();
 
-    List moved(std::move(copy));
+    List<int> moved(std::move(copy));
     std::cout << "После перемещения: ";
     moved.print();
     std::cout << "Исходная копия: ";
@@ -84,6 +94,41 @@ int main() {
 
     const std::unique_ptr<SearchResult> result(tree_moved.search(20));
     std::cout << "Поиск в перемещённом дереве: " << result->exact << '\n';
+
+    std::cout << "\nШаблонный контейнер и итераторы\n";
+
+    std::cout << "Обход через begin/end: ";
+    for (auto it = list.begin(); it != list.end(); ++it) {
+        std::cout << *it << ' ';
+    }
+    std::cout << '\n';
+
+    std::cout << "Обратный обход: ";
+    for (auto it = list.end(); it != list.begin();) {
+        --it;
+        std::cout << *it << ' ';
+    }
+    std::cout << '\n';
+
+    const auto found = std::ranges::find(list, 20);
+    if (found != list.end()) {
+        std::cout << "Поиск стандартным алгоритмом: " << *found << '\n';
+    }
+
+    List<double> fractions;
+    fractions.add(1.5);
+    fractions.add(2.75);
+    std::cout << "List<double>: ";
+    fractions.print();
+
+    List<std::string> words;
+    words.add("first");
+    words.add("second");
+    std::cout << "List<string>: ";
+    for (const auto &word : words) {
+        std::cout << word << ' ';
+    }
+    std::cout << '\n';
 
     return 0;
 }

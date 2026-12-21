@@ -13,7 +13,7 @@ import idx_binary_file;
 import list;
 
 namespace {
-    std::vector<int> unique_values(const List *list) {
+    std::vector<int> unique_values(const List<int> *list) {
         if (list == nullptr) {
             throw std::invalid_argument("List is missing");
         }
@@ -23,8 +23,8 @@ namespace {
 
         std::vector<int> values;
         values.reserve(list->size());
-        for (const List *node = list->head->next; node != nullptr; node = node->next) {
-            values.push_back(node->value);
+        for (int value : *list) {
+            values.push_back(value);
         }
         std::ranges::sort(values);
         const auto duplicates = std::ranges::unique(values);
@@ -33,14 +33,14 @@ namespace {
     }
 }
 
-Index::Index(const List *list) : Index() {
+Index::Index(const List<int> *list) : Index() {
     if (list == nullptr) {
         throw std::invalid_argument("List is missing");
     }
     if (!list->check_invariant() || list->head != list) {
         throw std::logic_error("List invariant violated");
     }
-    for (const List *node = list->head->next; node != nullptr; node = node->next) {
+    for (const List<int> *node = list->head->next; node != nullptr; node = node->next) {
         add(node);
     }
 }
@@ -79,7 +79,7 @@ Index::Index(const char *filename) : Index() {
     }
 }
 
-Index::Index(const char *filename, const List *list) : Index(filename) {
+Index::Index(const char *filename, const List<int> *list) : Index(filename) {
     if (sorted_values() != unique_values(list)) {
         throw std::runtime_error("Index does not match the list");
     }
@@ -128,7 +128,7 @@ Index &Index::operator=(Index &&other) noexcept {
     return *this;
 }
 
-void Index::add(const List *node) {
+void Index::add(const List<int> *node) {
     if (node == nullptr || node->head == node) {
         return;
     }
@@ -236,7 +236,7 @@ void Index::serialize(const char *filename) const {
     });
 }
 
-void Index::extractToList(List *list) const {
+void Index::extractToList(List<int> *list) const {
     if (list == nullptr) {
         throw std::invalid_argument("List is missing");
     }

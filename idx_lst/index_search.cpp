@@ -18,7 +18,7 @@ int main(int argc, char *argv[]) {
         if (argv[3][consumed] != '\0') {
             throw std::invalid_argument("Expected an integer: " + std::string(argv[3]));
         }
-        List list(argv[1]);
+        List<int> list(argv[1]);
         Index index(argv[2], &list);
         const std::unique_ptr<SearchResult> result(index.search(target));
 
